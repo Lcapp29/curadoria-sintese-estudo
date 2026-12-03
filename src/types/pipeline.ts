@@ -105,6 +105,15 @@ export interface PipelineProgress {
   errorMessage?: string;
 }
 
+export interface BackupStatus {
+  status: "idle" | "saving" | "saved" | "error";
+  savedPath?: string;
+  auditPath?: string;
+  folderPath?: string;
+  savedAt?: string;
+  errorMessage?: string;
+}
+
 export interface SessionExportPayload {
   version: number;
   exportedAt: string;

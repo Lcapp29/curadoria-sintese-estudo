@@ -121,6 +121,31 @@ export async function runAgent3Synthesize(payload: {
   };
 }
 
+export async function saveLocalBackup(payload: {
+  concurso: string;
+  disciplina: string;
+  topico: string;
+  markdownFinal: string;
+  dadosAuditoria: unknown;
+}): Promise<{
+  success: boolean;
+  savedPath: string;
+  auditPath?: string;
+  folderPath?: string;
+}> {
+  const res = await fetch("/api/save-backup", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  return parseJsonResponse<{
+    success: boolean;
+    savedPath: string;
+    auditPath?: string;
+    folderPath?: string;
+  }>(res);
+}
+
 export async function copyRichTextForGoogleDocs(
   renderedElement: HTMLElement | null,
   fallbackMarkdown: string

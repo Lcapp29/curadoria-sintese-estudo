@@ -2,6 +2,7 @@ import "dotenv/config";
 import express from "express";
 import type { Request, Response } from "express";
 import fs from "fs";
+import fsPromises from "fs/promises";
 import os from "os";
 import path from "path";
 import multer from "multer";
@@ -583,6 +584,108 @@ async function startServer() {
           ? `Limite de cota gratuita (RPM/TPM) atingido no ${FREE_TIER_MODEL}. Aguarde cerca de 30–60 segundos e clique em "Regerar Síntese (Agente 3)" para aproveitar a auditoria já salva. (${rawMessage})`
           : rawMessage;
       res.status(status).json({ error: message });
+    }
+  });
+
+  function sanitizePathSegment(
+    raw: string | undefined,
+    fallback: string,
+    maxLen = 60
+  ): string {
+    const cleaned = (raw || "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .trim()
+      .replace(/\s+/g, "_")
+      .replace(/[^a-zA-Z0-9_-]/g, "_")
+      .replace(/_+/g, "_")
+      .replace(/^[_-]+|[_-]+$/g, "")
+      .slice(0, maxLen);
+    return cleaned || fallback;
+  }
+
+  function formatBackupTimestamp(date = new Date()): string {
+    const pad = (n: number) => String(n).padStart(2, "0");
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(
+      date.getDate()
+    )}_${pad(date.getHours())}-${pad(date.getMinutes())}`;
+  }
+
+  // 5. Local Disk Backup (outputs/<concurso>/<disciplina>/)
+  app.post("/api/save-backup", async (req: Request, res: Response) => {
+    try {
+      const {
+        concurso,
+        disciplina,
+        topico,
+        markdownFinal,
+        dadosAuditoria,
+      } = req.body as {
+        concurso?: string;
+        disciplina?: string;
+        topico?: string;
+        markdownFinal?: string;
+        dadosAuditoria?: unknown;
+      };
+
+      if (typeof markdownFinal !== "string" || !markdownFinal.trim()) {
+        res.status(400).json({
+          error: "Conteúdo Markdown vazio — nada para salvar no backup.",
+        });
+        return;
+      }
+
+      const firstTopicLine =
+        typeof topico === "string" ? topico.split("\n")[0] || topico : "";
+      const concursoSlug = sanitizePathSegment(concurso, "Geral", 48);
+      const disciplinaSlug = sanitizePathSegment(disciplina, "Disciplina", 48);
+      const topicoSlug = sanitizePathSegment(firstTopicLine, "Topico", 60);
+      const timestamp = formatBackupTimestamp();
+
+      const outputsRoot = path.resolve(process.cwd(), "outputs");
+      const targetDir = path.resolve(outputsRoot, concursoSlug, disciplinaSlug);
+      if (!targetDir.startsWith(outputsRoot + path.sep)) {
+        res.status(400).json({ error: "Caminho de destino inválido." });
+        return;
+      }
+
+      await fsPromises.mkdir(targetDir, { recursive: true });
+
+      const mdFileName = `${timestamp}_${topicoSlug}.md`;
+      const auditFileName = `${timestamp}_${topicoSlug}_auditoria.json`;
+
+      const mdFilePath = path.join(targetDir, mdFileName);
+      const auditFilePath = path.join(targetDir, auditFileName);
+
+      await Promise.all([
+        fsPromises.writeFile(mdFilePath, markdownFinal, "utf-8"),
+        fsPromises.writeFile(
+          auditFilePath,
+          JSON.stringify(dadosAuditoria ?? {}, null, 2),
+          "utf-8"
+        ),
+      ]);
+
+      const folderRelative = path.posix.join(
+        "outputs",
+        concursoSlug,
+        disciplinaSlug
+      );
+      const savedPath = path.posix.join(folderRelative, mdFileName);
+      const auditPath = path.posix.join(folderRelative, auditFileName);
+
+      res.json({
+        success: true,
+        savedPath,
+        auditPath,
+        folderPath: folderRelative,
+      });
+    } catch (err) {
+      const message =
+        err instanceof Error
+          ? err.message
+          : "Erro ao gravar backup local em disco.";
+      res.status(500).json({ error: message });
     }
   });
 

@@ -9,8 +9,16 @@ import {
   Download,
   ArrowLeft,
   ClipboardCheck,
+  HardDrive,
+  CheckCircle2,
+  Loader2,
+  AlertCircle,
 } from "lucide-react";
-import type { Agent3SynthesisResult, ExamParameters } from "../types/pipeline";
+import type {
+  Agent3SynthesisResult,
+  BackupStatus,
+  ExamParameters,
+} from "../types/pipeline";
 import {
   buildDownloadFilename,
   copyRichTextForGoogleDocs,
@@ -19,12 +27,16 @@ import {
 interface Step5OutputExportProps {
   synthesisResult: Agent3SynthesisResult | null;
   params: ExamParameters;
+  backupStatus: BackupStatus;
+  onSaveBackup: () => void;
   onBack: () => void;
 }
 
 export const Step5OutputExport: React.FC<Step5OutputExportProps> = ({
   synthesisResult,
   params,
+  backupStatus,
+  onSaveBackup,
   onBack,
 }) => {
   const [activeTab, setActiveTab] = useState<"formatted" | "raw">("formatted");
@@ -141,6 +153,60 @@ export const Step5OutputExport: React.FC<Step5OutputExportProps> = ({
             </button>
           </div>
         </div>
+      </div>
+
+      {/* Discreet Local Disk Backup Strip */}
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-start sm:items-center gap-2.5 text-xs min-w-0">
+          {backupStatus.status === "saving" ? (
+            <>
+              <Loader2 className="w-4 h-4 text-blue-600 dark:text-blue-400 animate-spin shrink-0 mt-0.5 sm:mt-0" />
+              <span className="text-slate-600 dark:text-slate-300">
+                Gravando backup automático em disco (<span className="font-mono">outputs/</span>)...
+              </span>
+            </>
+          ) : backupStatus.status === "saved" && backupStatus.savedPath ? (
+            <>
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5 sm:mt-0" />
+              <div className="text-slate-600 dark:text-slate-300 break-all">
+                <span>Backup salvo em: </span>
+                <span className="font-mono font-medium text-slate-900 dark:text-slate-100">
+                  {backupStatus.savedPath}
+                </span>
+                {backupStatus.savedAt && (
+                  <span className="text-slate-400 dark:text-slate-500 font-mono tabular-nums">
+                    {" "}
+                    · {backupStatus.savedAt}
+                  </span>
+                )}
+              </div>
+            </>
+          ) : backupStatus.status === "error" ? (
+            <>
+              <AlertCircle className="w-4 h-4 text-red-600 dark:text-red-400 shrink-0 mt-0.5 sm:mt-0" />
+              <span className="text-red-700 dark:text-red-300">
+                Falha no backup local: {backupStatus.errorMessage}
+              </span>
+            </>
+          ) : (
+            <>
+              <HardDrive className="w-4 h-4 text-slate-400 shrink-0 mt-0.5 sm:mt-0" />
+              <span className="text-slate-500 dark:text-slate-400">
+                Backup local em disco ainda não gravado para esta visualização.
+              </span>
+            </>
+          )}
+        </div>
+
+        <button
+          type="button"
+          disabled={backupStatus.status === "saving"}
+          onClick={onSaveBackup}
+          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer self-start sm:self-auto"
+        >
+          <HardDrive className="w-3.5 h-3.5" />
+          Salvar Backup Novamente
+        </button>
       </div>
 
       {activeTab === "formatted" ? (

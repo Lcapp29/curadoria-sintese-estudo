@@ -12,6 +12,7 @@ import {
   type Agent1RouteResult,
   type Agent2AuditResult,
   type Agent3SynthesisResult,
+  type BackupStatus,
   type ExamParameters,
   type IndexedPdfItem,
   type PipelineProgress,
@@ -23,6 +24,7 @@ import {
   runAgent1Route,
   runAgent2Audit,
   runAgent3Synthesize,
+  saveLocalBackup,
   uploadPdfToGemini,
 } from "./utils/apiClient";
 import { Step1Instructions } from "./components/Step1Instructions";
@@ -112,6 +114,9 @@ export default function App() {
   const [auditResult, setAuditResult] = useState<Agent2AuditResult | null>(null);
   const [synthesisResult, setSynthesisResult] =
     useState<Agent3SynthesisResult | null>(null);
+  const [backupStatus, setBackupStatus] = useState<BackupStatus>({
+    status: "idle",
+  });
 
   const importJsonRef = useRef<HTMLInputElement | null>(null);
   const [sessionToast, setSessionToast] = useState<string | null>(null);
@@ -190,6 +195,47 @@ export default function App() {
   const canRunPipeline =
     catalog.length > 0 && params.topicos.trim().length > 0;
 
+  const triggerBackupSave = async (
+    markdownFinal: string,
+    currentAudit: Agent2AuditResult | null,
+    currentRoute: Agent1RouteResult | null
+  ) => {
+    if (!markdownFinal.trim()) return;
+    setBackupStatus({ status: "saving" });
+    try {
+      const res = await saveLocalBackup({
+        concurso: params.concurso,
+        disciplina: params.disciplina,
+        topico: params.topicos,
+        markdownFinal,
+        dadosAuditoria: {
+          salvoEm: new Date().toISOString(),
+          parametros: params,
+          roteamento: currentRoute,
+          auditoria: currentAudit,
+        },
+      });
+      setBackupStatus({
+        status: "saved",
+        savedPath: res.savedPath,
+        auditPath: res.auditPath,
+        folderPath: res.folderPath,
+        savedAt: new Date().toLocaleTimeString("pt-BR", {
+          hour: "2-digit",
+          minute: "2-digit",
+        }),
+      });
+    } catch (err) {
+      setBackupStatus({
+        status: "error",
+        errorMessage:
+          err instanceof Error
+            ? err.message
+            : "Erro ao salvar backup local em disco.",
+      });
+    }
+  };
+
   const handleRunPipeline = async () => {
     if (!canRunPipeline || isPipelineRunning) return;
 
@@ -198,6 +244,7 @@ export default function App() {
     setRouteResult(null);
     setAuditResult(null);
     setSynthesisResult(null);
+    setBackupStatus({ status: "idle" });
     setProgress({
       agent1: "running",
       upload: "idle",
@@ -314,6 +361,7 @@ export default function App() {
         files: attachedFiles,
       });
       setSynthesisResult(synthesis);
+      void triggerBackupSave(synthesis.markdown, audit, routing);
 
       setProgress((prev) => ({
         ...prev,
@@ -371,6 +419,7 @@ export default function App() {
         files: attachedFiles,
       });
       setSynthesisResult(synthesis);
+      void triggerBackupSave(synthesis.markdown, auditResult, routeResult);
       setProgress((prev) => ({
         ...prev,
         agent3: "completed",
@@ -673,6 +722,16 @@ export default function App() {
           <Step5OutputExport
             synthesisResult={synthesisResult}
             params={params}
+            backupStatus={backupStatus}
+            onSaveBackup={() => {
+              if (synthesisResult) {
+                void triggerBackupSave(
+                  synthesisResult.markdown,
+                  auditResult,
+                  routeResult
+                );
+              }
+            }}
             onBack={() => setActiveStep(4)}
           />
         )}
