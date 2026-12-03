@@ -1,0 +1,6 @@
+{
+  "name": "Bancada de Curadoria & Síntese (Staging)",
+  "description": "Bancada multi-agente para curadoria normativa, indexação local de PDFs e síntese direcionada para concursos públicos.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
