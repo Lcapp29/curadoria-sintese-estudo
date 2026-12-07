@@ -10,6 +10,7 @@ export interface ExamParameters {
   topicos: string;
   nivel: KnowledgeLevel;
   quantidadeQuestoes: number;
+  ocultarCitacoesFonte: boolean;
 }
 
 export type SummaryExtractionStatus =
@@ -135,7 +136,7 @@ export const KNOWLEDGE_LEVEL_OPTIONS: KnowledgeLevel[] = [
 export const DEFAULT_BASE_INSTRUCTIONS = `# Diretrizes de Curadoria e Síntese Editorial
 
 1. **Rigor Normativo**: Verifique sempre a vigência de leis, decretos, resoluções e entendimentos sumulados antes de consolidar o material.
-2. **Fidelidade às Fontes**: Ancore as explicações nos PDFs selecionados, indicando aula, capítulo ou página de referência quando identificáveis.
+2. **Fidelidade às Fontes**: Utilize os PDFs selecionados como base técnica do conteúdo, respeitando a configuração de exibição ou omissão de citações às apostilas definida nos parâmetros.
 3. **Sinalização de Atualizações**: Substitua integralmente dispositivos superados pelas regras vigentes e sinalize inclusões externas relevantes com \`[ADIÇÃO EXTERNA]\`.
 4. **Clareza Didática**: Utilize linguagem técnica precisa, tabelas comparativas para institutos correlatos e alertas objetivos para inversões literais típicas da banca.
 5. **Questões Comentadas**: Elabore itens inéditos fiéis ao padrão da banca examinadora, com gabarito explícito e fundamentação objetiva.`;

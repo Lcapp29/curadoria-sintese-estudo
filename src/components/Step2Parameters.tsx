@@ -163,6 +163,31 @@ export const Step2Parameters: React.FC<Step2ParametersProps> = ({
             </p>
           )}
         </div>
+
+        <div className="pt-2 border-t border-slate-200 dark:border-slate-800">
+          <label
+            htmlFor="param-ocultar-citacoes"
+            className="flex items-start gap-3 cursor-pointer select-none"
+          >
+            <input
+              id="param-ocultar-citacoes"
+              type="checkbox"
+              checked={params.ocultarCitacoesFonte}
+              onChange={(e) =>
+                updateField("ocultarCitacoesFonte", e.target.checked)
+              }
+              className="mt-0.5 h-4 w-4 rounded border-slate-300 dark:border-slate-700 text-blue-600 focus:ring-2 focus:ring-blue-600/30 bg-white dark:bg-slate-950 cursor-pointer shrink-0"
+            />
+            <span className="space-y-0.5">
+              <span className="block text-sm font-medium text-slate-800 dark:text-slate-200">
+                Ocultar citações às apostilas de origem (cursinho, arquivo, aula e páginas)
+              </span>
+              <span className="block text-xs text-slate-500 dark:text-slate-400">
+                Mantém o conteúdo ancorado tecnicamente nos PDFs, mas gera um texto autônomo e limpo para estudo ou compartilhamento. Desmarque para exibir referências como aula e página.
+              </span>
+            </span>
+          </label>
+        </div>
       </div>
 
       <div className="flex items-center justify-between pt-2">

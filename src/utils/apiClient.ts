@@ -110,6 +110,7 @@ export async function runAgent3Synthesize(payload: {
       topicos: payload.params.topicos,
       nivel: payload.params.nivel,
       quantidadeQuestoes: payload.params.quantidadeQuestoes,
+      ocultarCitacoesFonte: payload.params.ocultarCitacoesFonte,
       auditResult: payload.auditResult,
       files: payload.files,
     }),

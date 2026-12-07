@@ -489,6 +489,7 @@ async function startServer() {
         topicos,
         nivel,
         quantidadeQuestoes,
+        ocultarCitacoesFonte,
         auditResult,
         files,
       } = req.body as {
@@ -499,6 +500,7 @@ async function startServer() {
         topicos?: string;
         nivel?: string;
         quantidadeQuestoes?: number;
+        ocultarCitacoesFonte?: boolean;
         auditResult?: unknown;
         files?: UploadedFileRefInput[];
       };
@@ -510,6 +512,7 @@ async function startServer() {
         return;
       }
 
+      const hideCitations = ocultarCitacoesFonte !== false;
       const qCount = Math.max(1, Math.min(50, Number(quantidadeQuestoes) || 10));
       const ai = getAI();
 
@@ -519,6 +522,14 @@ async function startServer() {
           mimeType: f.mimeType || "application/pdf",
         },
       }));
+
+      const anchoringRule = hideCitations
+        ? `1. Utilize exclusivamente os PDFs anexados e o resultado da Auditoria Normativa como base técnica do conteúdo, mas NÃO mencione nomes de cursinhos (ex.: Gran Cursos, Estratégia), nomes de arquivos PDF, números de aula ou números de página no texto final; redija o material como uma fonte primária autônoma e limpa.`
+        : `1. Ancore todo o conteúdo teórico nos PDFs anexados, citando explicitamente o arquivo/aula e a página sempre que aplicável.`;
+
+      const questionsAnchoringRule = hideCitations
+        ? `   - Parte 2: "# Questões de Fixação Comentadas" (exatamente ${qCount} questões inéditas no estilo fiel da banca "${banca || "CEBRASPE - Certo ou Errado"}", seguidas imediatamente ou organizadas com Gabarito oficial da questão e Justificativa detalhada fundamentada na lei, doutrina ou jurisprudência aplicável — sem citar arquivo, cursinho, aula ou página de apostila).`
+        : `   - Parte 2: "# Questões de Fixação Comentadas" (exatamente ${qCount} questões inéditas no estilo fiel da banca "${banca || "CEBRASPE - Certo ou Errado"}", seguidas imediatamente ou organizadas com Gabarito oficial da questão e Justificativa detalhada ancorada na fonte).`;
 
       parts.push({
         text: [
@@ -530,24 +541,28 @@ async function startServer() {
           `- Disciplina: ${disciplina || "Não especificada"}`,
           `- Nível de Conhecimento Atual na Matéria: ${nivel || "Intermediário"}`,
           `- Quantidade de Questões de Fixação: ${qCount}`,
+          `- Ocultar Citações às Apostilas de Origem: ${hideCitations ? "SIM (não citar cursinho, arquivo, aula ou página)" : "NÃO (citar arquivo/aula/página)"}`,
           `- Tópico(s) do Edital:\n${topicos || ""}`,
           ``,
           `RESULTADO DA AUDITORIA NORMATIVA (OBRIGATÓRIO APLICAR INTEGRALMENTE):`,
           JSON.stringify(auditResult ?? {}, null, 2),
           ``,
           `DIRETRIZES DE REDAÇÃO E ANCORAGEM:`,
-          `1. Ancore todo o conteúdo teórico nos PDFs anexados, citando explicitamente o arquivo/aula e a página sempre que aplicável.`,
+          anchoringRule,
           `2. Aplique OBRIGATORIAMENTE todas as atualizações (substituindo o que estava desatualizado no PDF pela regra vigente), remova integralmente os itens listados em 'excluidos' e incorpore os itens de 'adicionados' sinalizando-os explicitamente com a marcação [ADIÇÃO EXTERNA].`,
           `3. Calibre a profundidade, didática e densidade ao nível escolhido ("${nivel || "Intermediário"}").`,
           `4. Entregue um ÚNICO documento completo em Markdown corrido (sem blocos JSON ou meta-comentários), respeitando com folga o teto de 65.536 tokens de saída, dividido exatamente em duas grandes partes:`,
           `   - Parte 1: "# Resumo Direcionado Completo" (incluindo tabelas comparativas em Markdown GFM e alertas de pegadinhas da banca).`,
-          `   - Parte 2: "# Questões de Fixação Comentadas" (exatamente ${qCount} questões inéditas no estilo fiel da banca "${banca || "CEBRASPE - Certo ou Errado"}", seguidas imediatamente ou organizadas com Gabarito oficial da questão e Justificativa detalhada ancorada na fonte).`,
+          questionsAnchoringRule,
         ].join("\n"),
       });
 
       const combinedSystemInstruction = [
         baseInstructions?.trim()
           ? `INSTRUÇÕES BASE DO USUÁRIO:\n${baseInstructions.trim()}`
+          : "",
+        hideCitations
+          ? `REGRA DE PRIORIDADE MÁXIMA: O usuário ativou a opção de ocultar referências às apostilas de origem. É estritamente proibido mencionar nomes de cursinhos, arquivos PDF, aulas ou números de página (ex.: "(Gran Cursos, p. 19-20)", "Aula 02", "p. 15") em qualquer parte do resumo ou nos comentários das questões, mesmo que alguma instrução anterior mencione referência de página.`
           : "",
         `Você é o Agente 3 (Sintetizador Direcionado) de uma bancada de curadoria de alto desempenho para concursos públicos. Produza apenas o documento final em Markdown corrido de alta qualidade editorial, pronto para leitura e exportação ao Google Docs.`,
       ]

@@ -45,6 +45,7 @@ const DEFAULT_PARAMS: ExamParameters = {
   nivel:
     "Intermediário (Foco em exceções, prazos, tabelas comparativas e pegadinhas)",
   quantidadeQuestoes: 10,
+  ocultarCitacoesFonte: true,
 };
 
 type StepNumber = 1 | 2 | 3 | 4 | 5;
