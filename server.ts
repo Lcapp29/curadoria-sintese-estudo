@@ -385,12 +385,18 @@ async function startServer() {
           `- Tópico(s) do Edital:\n${topicos || ""}`,
           ``,
           `INSTRUÇÕES:`,
-          `Leia integralmente os trechos pertinentes nos PDFs anexados e execute o Protocolo de Auditoria Normativa:`,
-          `1. Identifique normas, artigos de lei, decretos ou entendimentos citados nos PDFs que tenham sofrido alteração legislativa ou jurisprudencial superveniente (atualizados).`,
-          `2. Identifique normas revogadas ou tópicos superados que devem ser cortados do estudo (excluidos).`,
-          `3. Identifique normas recentes, decretos ou entendimentos sumulados/vinculantes indispensáveis para a banca que NÃO constavam nos PDFs (adicionados).`,
-          `4. Liste os pontos de maior incidência na banca (pontos_alta_incidencia) e as pegadinhas típicas de inversão literal, prazos e exceções (pegadinhas_banca).`,
-          `Caso não haja itens em alguma das listas de atualização/exclusão/adição após checagem rigorosa, retorne lista vazia [] naquela categoria sem inventar alterações inexistentes.`,
+          `Leia integralmente os trechos pertinentes nos PDFs anexados e execute o Protocolo de Curadoria e Auditoria adaptando automaticamente o critério à natureza da disciplina "${disciplina || "Não especificada"}":`,
+          `- Se for disciplina Jurídica, Legislação Especial, Trânsito ou Ética: audite em face da legislação vigente, decretos, resoluções (ex.: CONTRAN) e jurisprudência dominante (STF/STJ).`,
+          `- Se for Língua Portuguesa ou Redação Oficial: audite em face do Novo Acordo Ortográfico (1990), da 3ª edição do Manual de Redação da Presidência da República (2018), da norma culta e do entendimento gramatical adotado pela banca "${banca || "examinadora"}".`,
+          `- Se for disciplina de Exatas, Informática, Física, Geopolítica ou outra não jurídica: audite precisão conceitual, fórmulas, versões/padrões técnicos obsoletos ou dados superados.`,
+          ``,
+          `Preencha as listas conforme o critério aplicável à disciplina:`,
+          `1. atualizados: regras, dispositivos, normas ortográficas, padrões de redação oficial, conceitos técnicos ou entendimentos do PDF que estejam superados ou divergentes da regra vigente/entendimento consolidado da banca.`,
+          `2. excluidos: normas revogadas, regras pré-Acordo Ortográfico, modelos superados de redação oficial ou tópicos obsoletos que devem ser cortados do estudo.`,
+          `3. adicionados: normas recentes, exceções gramaticais/sintáticas de alta cobrança, padrões técnicos ou entendimentos indispensáveis para a banca que NÃO constavam nos PDFs.`,
+          `4. pontos_alta_incidencia: tópicos e padrões mais cobrados pela banca neste tema.`,
+          `5. pegadinhas_banca: armadilhas típicas da banca (inversões literais, exceções, prazos, reescritas, deslocamento de vírgulas/termos, casos limítrofes).`,
+          `REGRA RIGOROSA: Caso o PDF esteja íntegro e atualizado em alguma categoria (muito comum em gramática ou exatas), retorne lista vazia [] naquela lista sem inventar alterações artificiais, concentrando o valor em pontos_alta_incidencia e pegadinhas_banca.`,
         ].join("\n"),
       });
 
@@ -403,7 +409,7 @@ async function startServer() {
               thinkingLevel: ThinkingLevel.MEDIUM,
             },
             systemInstruction:
-              "Você é o Agente 2 (Auditor Normativo & Curador) de uma bancada jurídica/técnica para concursos. Sua missão é auditar rigorosamente o conteúdo das apostilas PDF enviadas em face da legislação vigente e jurisprudência dominante do STF/STJ com base no conhecimento jurídico consolidado, retornando exclusivamente JSON estruturado conforme o schema.",
+              "Você é o Agente 2 (Auditor & Curador Técnico-Pedagógico) de uma bancada multidisciplinar para concursos públicos. Adapte seu critério de auditoria à natureza da disciplina informada (jurídica/legislação, Língua Portuguesa/Redação Oficial ou exatas/tecnologia/demais áreas), sem inventar desatualizações quando o conteúdo do PDF estiver correto e vigente, retornando exclusivamente JSON estruturado conforme o schema.",
             responseMimeType: "application/json",
             responseSchema: {
               type: Type.OBJECT,
